@@ -8,6 +8,7 @@
 
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-blue?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-green)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
+[![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white)](https://github.com/MrImaginatory/Fillastic)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -54,7 +55,7 @@ As a developer or QA engineer, you fill the same forms over and over while testi
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/yourusername/Fillastic.git
+   git clone https://github.com/MrImaginatory/Fillastic.git
    ```
 
 2. Open Chrome and navigate to `chrome://extensions`

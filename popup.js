@@ -10,6 +10,32 @@ const exportBtn = document.getElementById('exportBtn');
 const importBtn = document.getElementById('importBtn');
 const importFile = document.getElementById('importFile');
 
+// --- Theme toggle ---
+
+(function initTheme() {
+  const toggle = document.getElementById('themeToggle');
+  const sun = toggle.querySelector('.icon-sun');
+  const moon = toggle.querySelector('.icon-moon');
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    sun.style.display = theme === 'dark' ? '' : 'none';
+    moon.style.display = theme === 'light' ? '' : 'none';
+    try { chrome.storage.local.set({ theme }); } catch (e) {}
+  }
+
+  toggle.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  });
+
+  try {
+    chrome.storage.local.get('theme', (d) => {
+      if (d && d.theme) applyTheme(d.theme);
+    });
+  } catch (e) {}
+})();
+
 // --- Tab switching ---
 
 document.querySelectorAll('.tab').forEach((tab) => {
