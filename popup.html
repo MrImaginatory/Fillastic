@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif;
+      width: 340px;
+      background: #FBFBFA;
+      color: #2F3437;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .header {
+      padding: 28px 24px 0;
+    }
+    .header-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .header h1 {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #111111;
+    }
+    .count {
+      font-size: 11px;
+      font-family: 'SF Mono', 'JetBrains Mono', monospace;
+      color: #787774;
+      background: #F0EFED;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .header p {
+      font-size: 12px;
+      color: #787774;
+      margin-top: 3px;
+      letter-spacing: -0.01em;
+    }
+
+    .section { padding: 20px 24px 0; }
+
+    .profiles-list {
+      background: #FFFFFF;
+      border: 1px solid #EAEAEA;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    #profiles {
+      width: 100%;
+      height: 132px;
+      border: none;
+      font-size: 13px;
+      font-family: inherit;
+      color: #2F3437;
+      outline: none;
+      background: transparent;
+      padding: 2px 0;
+    }
+    #profiles option {
+      padding: 7px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid #F0EFED;
+    }
+    #profiles option:last-child { border-bottom: none; }
+    #profiles option:checked {
+      background: #111111;
+      color: #FFFFFF;
+    }
+    #profiles option:hover:not(:checked) { background: #F7F6F3; }
+
+    .field { margin-top: 16px; }
+    .field-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: #9A9894;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+    #profileName {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      color: #111111;
+      background: #FFFFFF;
+      border: 1px solid #EAEAEA;
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    #profileName:focus { border-color: #C8C6C2; }
+    #profileName::placeholder { color: #B8B6B2; }
+
+    .actions { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+
+    button {
+      padding: 9px 0;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      letter-spacing: 0.01em;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      text-align: center;
+    }
+    button:active { transform: scale(0.98); }
+
+    .btn-primary { background: #111111; color: #FFFFFF; }
+    .btn-primary:hover { background: #2A2A2A; }
+
+    .btn-ghost {
+      background: transparent;
+      color: #2F3437;
+      border: 1px solid #EAEAEA;
+    }
+    .btn-ghost:hover { background: #F7F6F3; }
+
+    .btn-subtle {
+      background: #F0EFED;
+      color: #5A5854;
+    }
+    .btn-subtle:hover { background: #E6E4E0; }
+
+    .btn-danger {
+      background: #FDEBEC;
+      color: #9F2F2D;
+    }
+    .btn-danger:hover { background: #F8D5D7; }
+
+    .divider {
+      height: 1px;
+      background: #EAEAEA;
+      margin: 16px 0 0;
+    }
+
+    .footer {
+      padding: 12px 24px 20px;
+      display: flex;
+      gap: 8px;
+    }
+    .footer button { flex: 1; }
+
+    .btn-export {
+      background: transparent;
+      color: #5A5854;
+      border: 1px solid #EAEAEA;
+    }
+    .btn-export:hover { background: #F7F6F3; }
+
+    .btn-import {
+      background: transparent;
+      color: #5A5854;
+      border: 1px solid #EAEAEA;
+    }
+    .btn-import:hover { background: #F7F6F3; }
+
+    #status {
+      font-size: 11px;
+      color: #9A9894;
+      text-align: center;
+      min-height: 16px;
+      padding: 0 24px 16px;
+    }
+
+    #importFile { display: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-row">
+      <h1>Form Filler</h1>
+      <span id="count" class="count" style="display:none">0</span>
+    </div>
+    <p>Save and fill forms instantly</p>
+  </div>
+
+  <div class="section">
+    <div class="profiles-list">
+      <select id="profiles" size="5" multiple></select>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="profileName">Profile Name</label>
+      <input id="profileName" type="text" placeholder="e.g. Test User, Admin...">
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="actions">
+      <div class="row">
+        <button id="save" class="btn-primary">Save Current</button>
+        <button id="update" class="btn-primary">Update</button>
+      </div>
+      <button id="fill" class="btn-primary">Fill Form</button>
+      <div class="row">
+        <button id="rename" class="btn-ghost">Rename</button>
+        <button id="delete" class="btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider" style="margin: 16px 24px 0;"></div>
+
+  <div class="footer">
+    <button id="exportBtn" class="btn-export">Export</button>
+    <button id="importBtn" class="btn-import">Import</button>
+  </div>
+
+  <input type="file" id="importFile" accept=".json">
+  <div id="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

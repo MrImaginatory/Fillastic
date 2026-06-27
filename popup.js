@@ -1,0 +1,247 @@
+const profilesEl = document.getElementById('profiles');
+const nameEl = document.getElementById('profileName');
+const statusEl = document.getElementById('status');
+const saveBtn = document.getElementById('save');
+const fillBtn = document.getElementById('fill');
+const updateBtn = document.getElementById('update');
+const deleteBtn = document.getElementById('delete');
+const renameBtn = document.getElementById('rename');
+const exportBtn = document.getElementById('exportBtn');
+const importBtn = document.getElementById('importBtn');
+const importFile = document.getElementById('importFile');
+const countEl = document.getElementById('count');
+
+function status(msg) {
+  statusEl.textContent = msg;
+  setTimeout(() => { statusEl.textContent = ''; }, 3000);
+}
+
+async function getTabId() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab?.id;
+}
+
+async function detectFields() {
+  const tabId = await getTabId();
+  if (!tabId) return [];
+  const results = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => {
+      const fields = [];
+      document.querySelectorAll('input, textarea, select').forEach((el) => {
+        if (el.type === 'hidden') return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        if (el.offsetParent === null) return;
+        if (!el.id && !el.name) return;
+        let selector;
+        if (el.id) selector = `[id="${CSS.escape(el.id)}"]`;
+        else selector = `${el.tagName.toLowerCase()}[name="${CSS.escape(el.name)}"]`;
+        let value;
+        if (el.type === 'checkbox' || el.type === 'radio') value = el.checked;
+        else if (el.tagName === 'SELECT') value = Array.from(el.selectedOptions).map(o => o.value);
+        else value = el.value;
+        fields.push({ selector, type: el.type || el.tagName.toLowerCase(), value });
+      });
+      document.querySelectorAll('.ck-editor').forEach(ck => {
+        const editable = ck.querySelector('[contenteditable="true"]');
+        const textarea = ck.querySelector('textarea');
+        if (editable) {
+          fields.push({
+            selector: textarea?.id ? `textarea[id="${textarea.id}"]` : null,
+            type: 'richtext',
+            value: textarea ? textarea.value : editable.innerHTML
+          });
+        }
+      });
+      return fields;
+    },
+  });
+  return results?.[0]?.result || [];
+}
+
+async function fillFields(fields) {
+  const tabId = await getTabId();
+  if (!tabId) return false;
+  const results = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: (fields) => {
+      fields.forEach(({ selector, value, type }) => {
+        if (!selector) return;
+        const el = document.querySelector(selector);
+        if (!el) return;
+        if (type === 'richtext') {
+          if (el.tagName === 'TEXTAREA') {
+            el.value = value;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            const ck = el.closest('.ck-editor');
+            const editable = ck?.querySelector('[contenteditable="true"]');
+            if (editable) editable.innerHTML = value;
+          } else {
+            el.innerHTML = value;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          return;
+        }
+        if (type === 'checkbox' || type === 'radio') el.checked = !!value;
+        else if (el.tagName === 'SELECT' && Array.isArray(value)) {
+          Array.from(el.options).forEach(o => { o.selected = value.includes(o.value); });
+        } else {
+          const setter = Object.getOwnPropertyDescriptor(
+            el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value'
+          )?.set;
+          if (setter) setter.call(el, value); else el.value = value;
+        }
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      return true;
+    },
+    args: [fields],
+  });
+  return results?.[0]?.result || false;
+}
+
+function loadProfiles() {
+  chrome.runtime.sendMessage({ action: 'getProfiles' }, (data) => {
+    profilesEl.innerHTML = '';
+    const names = Object.keys(data || {}).sort();
+    names.forEach((name) => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      profilesEl.appendChild(opt);
+    });
+    // ponytail: update count badge
+    if (names.length > 0) {
+      countEl.textContent = names.length;
+      countEl.style.display = 'inline-block';
+    } else {
+      countEl.style.display = 'none';
+    }
+  });
+}
+
+// --- Export / Import ---
+
+exportBtn.addEventListener('click', () => {
+  chrome.runtime.sendMessage({ action: 'getProfiles' }, (data) => {
+    const profiles = data || {};
+    const count = Object.keys(profiles).length;
+    if (!count) return status('Nothing to export');
+    const blob = new Blob([JSON.stringify(profiles, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `form-filler-profiles-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    status(`Exported ${count} profiles`);
+  });
+});
+
+importBtn.addEventListener('click', () => importFile.click());
+
+importFile.addEventListener('change', () => {
+  const file = importFile.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (typeof imported !== 'object' || Array.isArray(imported)) throw new Error();
+      // merge: imported profiles overwrite same-name, keep existing others
+      chrome.runtime.sendMessage({ action: 'getProfiles' }, (existing) => {
+        const merged = { ...(existing || {}), ...imported };
+        let count = 0;
+        const saveNext = (names) => {
+          if (!names.length) {
+            loadProfiles();
+            status(`Imported ${count} profiles`);
+            importFile.value = '';
+            return;
+          }
+          const name = names.shift();
+          chrome.runtime.sendMessage({ action: 'saveProfile', name, fields: merged[name] }, () => {
+            count++;
+            saveNext(names);
+          });
+        };
+        saveNext(Object.keys(imported));
+      });
+    } catch {
+      status('Invalid JSON file');
+      importFile.value = '';
+    }
+  };
+  reader.readAsText(file);
+});
+
+// --- Actions ---
+
+saveBtn.addEventListener('click', async () => {
+  const name = nameEl.value.trim();
+  if (!name) return status('Enter a profile name');
+  const fields = await detectFields();
+  if (!fields.length) return status('No form fields found');
+  chrome.runtime.sendMessage({ action: 'saveProfile', name, fields }, () => {
+    status(`Saved "${name}" (${fields.length} fields)`);
+    nameEl.value = '';
+    loadProfiles();
+  });
+});
+
+fillBtn.addEventListener('click', async () => {
+  const name = profilesEl.value;
+  if (!name) return status('Select a profile');
+  chrome.runtime.sendMessage({ action: 'getProfiles' }, async (data) => {
+    const fields = data[name];
+    if (!fields) return status('Profile not found');
+    const ok = await fillFields(fields);
+    status(ok ? `Filled ${fields.length} fields` : 'Fill failed');
+  });
+});
+
+updateBtn.addEventListener('click', async () => {
+  const name = profilesEl.value;
+  if (!name) return status('Select a profile to update');
+  const fields = await detectFields();
+  if (!fields.length) return status('No form fields found');
+  chrome.runtime.sendMessage({ action: 'saveProfile', name, fields }, () => {
+    status(`Updated "${name}"`);
+  });
+});
+
+deleteBtn.addEventListener('click', () => {
+  const name = profilesEl.value;
+  if (!name) return status('Select a profile');
+  chrome.runtime.sendMessage({ action: 'deleteProfile', name }, () => {
+    status(`Deleted "${name}"`);
+    nameEl.value = '';
+    loadProfiles();
+  });
+});
+
+renameBtn.addEventListener('click', () => {
+  const oldName = profilesEl.value;
+  if (!oldName) return status('Select a profile');
+  const newName = nameEl.value.trim();
+  if (!newName) return status('Enter new name');
+  chrome.runtime.sendMessage({ action: 'getProfiles' }, (data) => {
+    const fields = data[oldName];
+    if (!fields) return status('Profile not found');
+    chrome.runtime.sendMessage({ action: 'deleteProfile', name: oldName }, () => {
+      chrome.runtime.sendMessage({ action: 'saveProfile', name: newName, fields }, () => {
+        status(`Renamed "${oldName}" → "${newName}"`);
+        nameEl.value = '';
+        loadProfiles();
+      });
+    });
+  });
+});
+
+profilesEl.addEventListener('change', () => {
+  nameEl.value = profilesEl.value || '';
+});
+
+loadProfiles();
