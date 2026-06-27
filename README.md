@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="icons/icon16.svg" width="80" alt="FormFill Logo">
+<img src="icons/icon16.svg" width="80" alt="Fillastic Logo">
 
-# FormFill
+# Fillastic
 
 **A Chrome extension that saves and fills form data instantly for developers, testers, and anyone tired of repetitive typing.**
 
@@ -14,11 +14,11 @@
 
 ---
 
-## Why FormFill?
+## Why Fillastic?
 
 As a developer or QA engineer, you fill the same forms over and over while testing — registration flows, product entries, checkout pages, admin panels. It's tedious, error-prone, and wastes hours every week.
 
-**FormFill** lets you save any form as a named profile with one click, then refill it instantly whenever you need it. No more copy-pasting. No more typos. No more forgetting which test data you used.
+**Fillastic** lets you save any form as a named profile with one click, then refill it instantly whenever you need it. No more copy-pasting. No more typos. No more forgetting which test data you used.
 
 ## Features
 
@@ -54,16 +54,16 @@ As a developer or QA engineer, you fill the same forms over and over while testi
 
 1. Clone this repository:
    ```bash
-   git clone https://github.com/yourusername/FormFill.git
+   git clone https://github.com/yourusername/Fillastic.git
    ```
 
 2. Open Chrome and navigate to `chrome://extensions`
 
 3. Enable **Developer mode** (toggle in top-right)
 
-4. Click **Load unpacked** and select the `FormFill` directory
+4. Click **Load unpacked** and select the `Fillastic` directory
 
-5. The FormFill icon appears in your toolbar
+5. The Fillastic icon appears in your toolbar
 
 ### From Chrome Web Store
 
@@ -76,14 +76,14 @@ As a developer or QA engineer, you fill the same forms over and over while testi
 1. Navigate to any page with a form
 2. Open the form (click buttons, expand modals, etc.)
 3. Fill in the fields with your test data
-4. Click the **FormFill** icon in the toolbar
+4. Click the **Fillastic** icon in the toolbar
 5. On the **Save** tab, enter a profile name
 6. Click **Save Current Form**
 
 ### Fill a Form
 
 1. Navigate to a page with the same (or similar) form
-2. Click the **FormFill** icon
+2. Click the **Fillastic** icon
 3. Switch to the **Fill** tab
 4. Select your saved profile
 5. Click **Fill Form**
@@ -96,7 +96,7 @@ As a developer or QA engineer, you fill the same forms over and over while testi
 ## Architecture
 
 ```
-FormFill/
+Fillastic/
 ├── manifest.json       # Extension config (Manifest V3)
 ├── popup.html          # UI with Save/Fill tabs, dark/light mode
 ├── popup.js            # Tab logic, profile CRUD, import/export
@@ -149,7 +149,7 @@ This means profiles work even if fields are reordered, as long as their `id` or 
 
 ## Privacy
 
-FormFill is built with privacy as a core principle:
+Fillastic is built with privacy as a core principle:
 
 - **100% local** — All data is stored in `chrome.storage.local` on your device
 - **No analytics** — No tracking, no telemetry, no usage data collection

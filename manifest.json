@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Form Filler",
+  "name": "Fillastic",
   "version": "1.0.0",
   "description": "Save and fill form data for testing.",
   "permissions": [
